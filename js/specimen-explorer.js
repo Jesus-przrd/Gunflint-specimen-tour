@@ -563,3 +563,62 @@ window.addEventListener('keydown', (e) => {
 buildHotspots();
 trackHotspots();
 setInterval(trackHotspots, 40);
+
+// ── Temporary on-screen diagnostics (?debug=1) ──────────────────────────
+// Mobile browsers don't give easy console access. This surfaces the state
+// that matters for tracking down why the mosaic canvas renders blank on
+// some devices, as plain text you can screenshot. Remove once diagnosed.
+if (new URLSearchParams(location.search).has('debug')) {
+    const jsErrors = [];
+    window.addEventListener('error', (e) => {
+        jsErrors.push(`${e.message} @ ${e.filename}:${e.lineno}`);
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+        jsErrors.push('unhandled promise rejection: ' + (e.reason?.message || e.reason));
+    });
+
+    const panel = document.createElement('pre');
+    panel.style.cssText = `
+        position: fixed; inset: auto 0 0 0; z-index: 99999;
+        max-height: 60vh; overflow: auto; margin: 0;
+        background: rgba(0,0,0,0.92); color: #7fd97f;
+        font: 10px/1.4 monospace; padding: 8px;
+        white-space: pre-wrap; word-break: break-all;
+    `;
+    document.body.appendChild(panel);
+
+    function renderDebug() {
+        const canvas = document.querySelector('#viewer canvas');
+        let glInfo = 'no canvas';
+        if (canvas) {
+            const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+            if (gl) {
+                const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                glInfo = JSON.stringify({
+                    version: gl.getParameter(gl.VERSION),
+                    renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+                    vendor: dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR),
+                    maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+                    isContextLost: gl.isContextLost(),
+                });
+            } else {
+                glInfo = 'canvas has no webgl/webgl2 context';
+            }
+        }
+
+        const zarrState = window.evostitch?.zarrViewer?.getState?.() || null;
+        const jpeg = window.evostitch?.jpegCodec?.getState?.() || null;
+
+        panel.textContent = [
+            'UA: ' + navigator.userAgent,
+            'canvas: ' + (canvas ? `${canvas.width}x${canvas.height} (css ${canvas.clientWidth}x${canvas.clientHeight})` : 'MISSING'),
+            'webgl: ' + glInfo,
+            'zarrViewer.getState: ' + JSON.stringify(zarrState),
+            'jpegCodec.getState: ' + JSON.stringify(jpeg),
+            'js errors (' + jsErrors.length + '): ' + JSON.stringify(jsErrors, null, 1),
+        ].join('\n\n');
+    }
+
+    renderDebug();
+    setInterval(renderDebug, 1000);
+}
