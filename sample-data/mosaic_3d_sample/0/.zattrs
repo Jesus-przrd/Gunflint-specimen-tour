@@ -1,0 +1,151 @@
+{
+  "multiscales": [
+    {
+      "metadata": {
+        "method": "loci.common.image.SimpleImageScaler",
+        "version": "Bio-Formats 8.3.0",
+        "note": "evostitch-ysp sample: coarse resolution levels 6-9 of the full mosaic_3d source, renumbered 0-3. Full 21-plane Z stack preserved; max magnification reduced for small-scale hosting."
+      },
+      "axes": [
+        {
+          "name": "t",
+          "type": "time"
+        },
+        {
+          "name": "c",
+          "type": "channel"
+        },
+        {
+          "unit": "micrometer",
+          "name": "z",
+          "type": "space"
+        },
+        {
+          "unit": "micrometer",
+          "name": "y",
+          "type": "space"
+        },
+        {
+          "unit": "micrometer",
+          "name": "x",
+          "type": "space"
+        }
+      ],
+      "name": "SCH-55-22B_50xt_3D (sample)",
+      "datasets": [
+        {
+          "path": "0",
+          "coordinateTransformations": [
+            {
+              "scale": [
+                1.0,
+                1.0,
+                1.0,
+                5.749952,
+                5.752576
+              ],
+              "type": "scale"
+            }
+          ]
+        },
+        {
+          "path": "1",
+          "coordinateTransformations": [
+            {
+              "scale": [
+                1.0,
+                1.0,
+                1.0,
+                11.499904,
+                11.505152
+              ],
+              "type": "scale"
+            }
+          ]
+        },
+        {
+          "path": "2",
+          "coordinateTransformations": [
+            {
+              "scale": [
+                1.0,
+                1.0,
+                1.0,
+                22.999808,
+                23.010304
+              ],
+              "type": "scale"
+            }
+          ]
+        },
+        {
+          "path": "3",
+          "coordinateTransformations": [
+            {
+              "scale": [
+                1.0,
+                1.0,
+                1.0,
+                45.999616,
+                46.020608
+              ],
+              "type": "scale"
+            }
+          ]
+        }
+      ],
+      "version": "0.4"
+    }
+  ],
+  "omero": {
+    "channels": [
+      {
+        "color": "FF0000",
+        "coefficient": 1,
+        "active": true,
+        "label": "Channel 0",
+        "window": {
+          "min": 0.0,
+          "max": 255.0,
+          "start": 0.0,
+          "end": 255.0
+        },
+        "family": "linear",
+        "inverted": false
+      },
+      {
+        "color": "00FF00",
+        "coefficient": 1,
+        "active": true,
+        "label": "Channel 1",
+        "window": {
+          "min": 0.0,
+          "max": 255.0,
+          "start": 0.0,
+          "end": 255.0
+        },
+        "family": "linear",
+        "inverted": false
+      },
+      {
+        "color": "0000FF",
+        "coefficient": 1,
+        "active": true,
+        "label": "Channel 2",
+        "window": {
+          "min": 0.0,
+          "max": 255.0,
+          "start": 0.0,
+          "end": 255.0
+        },
+        "family": "linear",
+        "inverted": false
+      }
+    ],
+    "rdefs": {
+      "defaultT": 0,
+      "model": "color",
+      "defaultZ": 10
+    }
+  }
+}

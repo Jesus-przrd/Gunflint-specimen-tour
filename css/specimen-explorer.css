@@ -1,0 +1,384 @@
+/* Specimen Explorer — layered on top of the unmodified zarr-viewer.html page.
+   Independent of ROI/focus mode; only reads zarr-viewer.js's public
+   projectMicronsToScreen() helper, never its internal state. */
+
+:root {
+    --glow: rgba(255, 200, 60, 0.95);
+    --glow-soft: rgba(255, 200, 60, 0.35);
+}
+
+/* ── Hotspot layer ─────────────────────────────────────────────────────── */
+/* Sits above the deck.gl canvas but below the ROI overlays (which start at
+   z-index 1050) so drawing an ROI still takes priority over the hotspot. */
+
+#specimen-hotspot-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    pointer-events: none;
+}
+
+.hotspot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    /* Generous hit area — the visible glow stays small (see .hotspot-pulse/
+       .hotspot-core below); this box is just what you need to actually hit
+       with the pointer. */
+    width: 72px;
+    height: 72px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    transition: opacity 0.15s ease;
+}
+
+.hotspot[data-visible="false"] {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.hotspot-pulse {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 34px;
+    height: 34px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--glow-soft);
+    animation: hotspot-breathe 2.4s ease-in-out infinite;
+}
+
+.hotspot-core {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--glow);
+    box-shadow: 0 0 8px 2px var(--glow), 0 0 22px 6px var(--glow-soft);
+    animation: hotspot-core-breathe 2.4s ease-in-out infinite;
+}
+
+.hotspot:hover .hotspot-core {
+    background: #fff;
+}
+
+.hotspot-label {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+    white-space: nowrap;
+    background: rgba(10, 10, 20, 0.92);
+    border: 1px solid var(--glow-soft);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    color: var(--text-primary);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.hotspot:hover .hotspot-label {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+@keyframes hotspot-breathe {
+    0%, 100% { transform: translate(-50%, -50%) scale(0.55); opacity: 0.55; }
+    50% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+}
+
+@keyframes hotspot-core-breathe {
+    0%, 100% { transform: scale(0.85); box-shadow: 0 0 6px 1px var(--glow), 0 0 16px 4px var(--glow-soft); }
+    50% { transform: scale(1.15); box-shadow: 0 0 14px 4px var(--glow), 0 0 30px 10px var(--glow-soft); }
+}
+
+/* ── Specimen detail takeover ─────────────────────────────────────────────
+   z-index above every existing overlay in zarr-viewer.html (highest there
+   is #warp-status at 1104), so it fully covers the viewer when open. */
+
+.specimen-detail {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    flex-direction: row;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+
+.specimen-detail.entering {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.back-btn {
+    position: absolute;
+    top: 18px;
+    left: 20px;
+    z-index: 5;
+    background: rgba(18, 18, 28, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.back-btn:hover {
+    background: rgba(50, 130, 184, 0.35);
+    border-color: var(--accent-light);
+}
+
+.detail-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    background: #05050a;
+}
+
+.detail-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(2px) brightness(0.55) saturate(1.05);
+    transform: scale(1.04);
+}
+
+.detail-bg-scrim {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.05) 0%, rgba(5,5,10,0.55) 78%, rgba(5,5,10,0.85) 100%);
+}
+
+#detail-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+}
+
+#detail-canvas.dragging {
+    cursor: grabbing;
+}
+
+.drag-hint {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    letter-spacing: 0.03em;
+    background: rgba(10, 10, 20, 0.55);
+    padding: 6px 14px;
+    border-radius: 14px;
+    pointer-events: none;
+}
+
+.model-loading {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 260px;
+    text-align: center;
+    z-index: 3;
+}
+
+.model-loading-track {
+    height: 6px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.model-loading-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--glow-soft), var(--glow));
+    transition: width 0.15s ease-out;
+}
+
+.model-loading-label {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* ── Right-hand description panel ─────────────────────────────────────── */
+
+.detail-panel {
+    flex: 0 0 400px;
+    max-width: 40vw;
+    background: var(--bg-secondary);
+    border-left: 1px solid rgba(255,255,255,0.08);
+    overflow-y: auto;
+}
+
+.detail-panel-scroll {
+    padding: 28px 26px 40px;
+}
+
+.specimen-eyebrow {
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-light);
+}
+
+#specimen-name {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 500;
+    font-style: italic;
+    line-height: 1.25;
+}
+
+.specimen-nickname {
+    margin: 4px 0 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.specimen-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 12px 0;
+    margin-bottom: 20px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.specimen-meta strong {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.model-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.model-tab {
+    flex: 1 1 0;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    padding: 10px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.model-tab:hover {
+    border-color: var(--accent-light);
+    color: var(--text-primary);
+}
+
+.model-tab.active {
+    background: rgba(50, 130, 184, 0.25);
+    border-color: var(--accent-light);
+    color: #fff;
+}
+
+.model-tab.pending {
+    opacity: 0.55;
+}
+
+.model-tab.pending::after {
+    content: '';
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    margin: 6px auto 0;
+}
+
+.model-tab.active.pending::after {
+    background: var(--glow);
+}
+
+.model-description {
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: #dcdce4;
+}
+
+.model-description h3 {
+    font-size: 13px;
+    color: var(--text-primary);
+    letter-spacing: 0.02em;
+    margin: 0 0 10px;
+}
+
+.model-description p {
+    margin: 0 0 14px;
+}
+
+.model-description p:last-child {
+    margin-bottom: 0;
+}
+
+.model-description .evidence-tag {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-right: 6px;
+    margin-bottom: 8px;
+}
+
+.evidence-tag.observado { background: rgba(80, 180, 120, 0.2); color: #7fd9a0; border: 1px solid rgba(80,180,120,0.4); }
+.evidence-tag.inferido { background: rgba(210, 170, 60, 0.2); color: #e8c877; border: 1px solid rgba(210,170,60,0.4); }
+.evidence-tag.analogia { background: rgba(180, 100, 200, 0.2); color: #d9a8ea; border: 1px solid rgba(180,100,200,0.4); }
+
+.model-description .pending-note {
+    background: rgba(255,255,255,0.04);
+    border: 1px dashed rgba(255,255,255,0.18);
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+
+@media (max-width: 860px) {
+    .specimen-detail { flex-direction: column; }
+    .detail-panel { flex: 1 1 auto; max-width: 100vw; max-height: 42vh; }
+    .detail-stage { flex: 1 1 auto; min-height: 34vh; }
+}

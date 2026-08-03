@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gunflint Specimen Tour</title>
+    <script>
+    // This standalone demo defaults to the small bundled sample instead of
+    // zarr-viewer.js's normal default (the ~18GB mosaic_3d_full) — keeps the
+    // page deployable without external tile hosting. zarr-viewer.js itself
+    // is untouched; this just sets the ?zarr= param it already reads.
+    (function() {
+        if (!new URLSearchParams(location.search).has('zarr')) {
+            location.replace(location.pathname + '?zarr=sample-data/mosaic_3d_sample' + location.hash);
+        }
+    })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/specimen-explorer.css">
+
+    <style>
+    /* ── ROI Focus Mode overlay elements ─────────────────────────────────── */
+
+    /* Draw canvas: covers the full viewport during DRAWING and SELECTING states.
+       z-index sits below the prompt card so the card stays clickable. */
+    #roi-draw-canvas {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1100;
+    }
+
+    /* Selection overlay: transparent full-screen container that positions the
+       prompt card at the bottom-centre. pointer-events: none so the canvas dim
+       overlay remains visible; the card itself re-enables events. */
+    #roi-select-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1101;
+        pointer-events: none;
+        align-items: flex-end;
+        justify-content: center;
+    }
+
+    /* Prompt card at the bottom of the screen */
+    .roi-prompt-card {
+        pointer-events: auto;
+        position: relative;
+        z-index: 2;
+        margin-bottom: 90px;   /* clear the Z-slider area */
+        padding: 16px 24px;
+        max-width: 420px;
+        width: calc(100% - 40px);
+        background: rgba(18, 18, 28, 0.94);
+        border: 1px solid rgba(255, 210, 40, 0.35);
+        border-radius: 10px;
+        color: #eee;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 13px;
+        text-align: center;
+        box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+    }
+
+    .roi-prompt-title {
+        font-size: 15px;
+        font-weight: 500;
+        color: rgba(255, 210, 40, 0.9);
+        margin-bottom: 8px;
+        letter-spacing: 0.04em;
+    }
+
+    .roi-prompt-desc {
+        color: #bbb;
+        margin-bottom: 16px;
+        line-height: 1.55;
+    }
+
+    .roi-prompt-desc strong { color: #fff; }
+
+    .roi-prompt-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+    }
+
+    .roi-btn {
+        padding: 8px 22px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 13px;
+        cursor: pointer;
+        transition: opacity 0.15s;
+    }
+    .roi-btn:hover { opacity: 0.85; }
+
+    .roi-btn-cancel {
+        background: rgba(80, 80, 100, 0.6);
+        border-color: rgba(150, 150, 180, 0.3);
+        color: #ccc;
+    }
+
+    .roi-btn-confirm {
+        background: rgba(255, 210, 40, 0.88);
+        color: #111;
+        font-weight: 600;
+    }
+
+    /* ── Eyepiece (microscope view) ──────────────────────────────────────── */
+
+    /* Dark mask canvas with circular transparent hole */
+    #eyepiece-mask-canvas {
+        display: none;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1050;
+        pointer-events: none;
+    }
+
+    /* SVG ring overlay: only the circle stroke is interactive (pointer-events:stroke).
+       The SVG root has pointer-events:none so background passes through to deck.gl. */
+    #eyepiece-svg {
+        display: none;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1051;
+        pointer-events: none;
+        overflow: visible;
+    }
+
+    /* Loading overlay: progress bar over a dim background */
+    #roi-loading-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1102;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.65);
+        pointer-events: auto;
+    }
+
+    .roi-loading-card {
+        padding: 28px 36px;
+        min-width: 320px;
+        max-width: 420px;
+        background: rgba(18, 18, 28, 0.96);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 10px;
+        color: #eee;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 13px;
+        text-align: center;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    .roi-loading-title {
+        font-size: 15px;
+        margin-bottom: 20px;
+        color: #ddd;
+        letter-spacing: 0.03em;
+    }
+
+    .roi-progress-track {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 12px;
+    }
+
+    .roi-progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg,
+            rgba(255, 210, 40, 0.7) 0%,
+            rgba(255, 210, 40, 1.0) 100%);
+        border-radius: 4px;
+        transition: width 0.15s ease-out;
+    }
+
+    .roi-progress-label {
+        color: #888;
+        font-size: 12px;
+    }
+
+    /* ── Warp-speed loading canvas ───────────────────────────────────────── */
+
+    #warp-canvas {
+        display: none;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1103;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+    }
+
+    #warp-status {
+        display: none;
+        position: fixed;
+        bottom: 32%;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1104;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 13px;
+        color: rgba(255, 210, 40, 0.88);
+        letter-spacing: 0.08em;
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+    }
+
+    /* Focus mode status bar — shown while in constrained ROI mode */
+    #roi-focus-bar {
+        display: none;
+        position: fixed;
+        bottom: 80px;          /* sits above the Z-slider */
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1100;
+        align-items: center;
+        gap: 16px;
+        padding: 8px 18px 8px 14px;
+        background: rgba(18, 18, 28, 0.90);
+        border: 1px solid rgba(255, 210, 40, 0.40);
+        border-radius: 20px;
+        color: #eee;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 12px;
+        white-space: nowrap;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+    }
+
+    .roi-focus-label {
+        color: rgba(255, 210, 40, 0.85);
+        letter-spacing: 0.03em;
+    }
+
+    .roi-exit-btn {
+        background: rgba(80, 80, 100, 0.55);
+        border: 1px solid rgba(150, 150, 180, 0.3);
+        border-radius: 12px;
+        color: #ccc;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 11px;
+        padding: 4px 12px;
+        cursor: pointer;
+        transition: opacity 0.15s;
+    }
+    .roi-exit-btn:hover { opacity: 0.8; }
+
+    /* ── Measurement tool ─────────────────────────────────────────────────── */
+
+    #measure-tool-btn.measure-btn-active {
+        background: rgba(255, 210, 40, 0.88);
+        border-color: rgba(255, 210, 40, 0.9);
+        color: #111;
+    }
+
+    #measure-panel {
+        display: none;
+        position: fixed;
+        bottom: 70px;
+        right: 20px;
+        z-index: 1052;
+        min-width: 180px;
+        max-width: 260px;
+        padding: 10px 14px;
+        background: rgba(18, 18, 28, 0.90);
+        border: 1px solid rgba(255, 210, 40, 0.35);
+        border-radius: 8px;
+        color: #eee;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 12px;
+    }
+
+    #measure-panel.measure-panel-visible { display: block; }
+
+    .measure-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .measure-panel-title {
+        color: rgba(255, 210, 40, 0.9);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .measure-clear-btn {
+        background: none;
+        border: 1px solid #555;
+        color: #999;
+        font-size: 10px;
+        padding: 2px 8px;
+        border-radius: 3px;
+        cursor: pointer;
+        transition: color 0.15s, border-color 0.15s;
+    }
+    .measure-clear-btn:hover { color: #fff; border-color: rgba(255, 210, 40, 0.6); }
+
+    .measure-hint {
+        color: #999;
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    .measure-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 140px;
+        overflow-y: auto;
+        margin-top: 6px;
+    }
+
+    .measure-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 2px 0;
+    }
+
+    .measure-item-value { color: #fff; }
+
+    .measure-item-remove {
+        background: none;
+        border: none;
+        color: #888;
+        font-size: 13px;
+        cursor: pointer;
+        line-height: 1;
+        padding: 0 4px;
+    }
+    .measure-item-remove:hover { color: #f66; }
+    </style>
+
+    <!-- Local bundle includes Viv and deck.gl with all dependencies -->
+    <!-- Built via: npm run build:zarr -->
+    <script type="importmap">
+    {
+        "imports": {
+            "zarr-viewer-bundle": "./dist/zarr-viewer-bundle.js",
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body class="viewer-page">
+    <header class="viewer-header">
+        <div class="title-group">
+            <h1 id="mosaic-title">OME-Zarr 3D Explorer</h1>
+            <p id="mosaic-description" class="viewer-description">Loading...</p>
+        </div>
+        <button id="fullscreen-btn" class="fullscreen-btn" title="Toggle fullscreen">&#x26F6;</button>
+    </header>
+
+    <div id="viewer" class="viewer-container"></div>
+
+    <div id="scale-bar" class="scale-bar">
+        <div class="scale-bar-line"></div>
+        <span class="scale-bar-label">100 µm</span>
+    </div>
+
+    <div id="coordinates" class="coordinates">
+        <span id="coord-display">X: 0 µm, Y: 0 µm</span>
+    </div>
+
+    <div id="zoom-controls" class="zoom-controls">
+        <button id="zoom-in-btn" class="zoom-btn" title="Zoom in (+)">+</button>
+        <button id="zoom-out-btn" class="zoom-btn" title="Zoom out (-)">−</button>
+        <button id="home-btn" class="zoom-btn" title="Reset view (H)">⌂</button>
+        <button id="focus-mode-btn" class="zoom-btn" title="Z focus mode (F)">⊙</button>
+        <button id="measure-tool-btn" class="zoom-btn" title="Measure tool (M)">📏</button>
+    </div>
+
+    <div id="channel-controls" class="channel-controls">
+        <div class="channel-controls-header">
+            <span class="channel-controls-title">Channels</span>
+            <button id="channel-controls-toggle" class="channel-controls-toggle" title="Expand/collapse">▼</button>
+        </div>
+        <div id="channel-list" class="channel-list"></div>
+    </div>
+
+    <div id="z-controls-container" class="z-controls-container">
+        <div id="z-slider-wrapper" class="z-slider-wrapper">
+            <label class="z-label">Z:</label>
+            <input type="range" id="z-slider" class="z-slider" min="0" max="0" value="0" step="1">
+            <span id="z-depth" class="z-depth">0 µm</span>
+            <span id="z-index" class="z-index">(1/1)</span>
+        </div>
+    </div>
+
+    <!-- ── Eyepiece overlay ──────────────────────────────────────────────── -->
+
+    <!-- Dark mask with circular hole — drawn by zarr-roi-mode.js -->
+    <canvas id="eyepiece-mask-canvas"></canvas>
+
+    <!-- Ring visual + drag handle. pointer-events:none on SVG root so the interior
+         passes events through to deck.gl. Only the circle stroke captures drag. -->
+    <svg id="eyepiece-svg" xmlns="http://www.w3.org/2000/svg">
+        <circle id="eyepiece-circle-el" cx="0" cy="0" r="0"
+                fill="none"
+                stroke="rgba(200,200,220,0.35)"
+                stroke-width="10"
+                style="pointer-events:stroke;cursor:grab"/>
+        <!-- Subtle crosshair lines -->
+        <g id="eyepiece-crosshair" stroke="rgba(255,255,255,0.07)" stroke-width="1" pointer-events="none">
+            <line id="ep-ch-h" x1="0" y1="0" x2="0" y2="0"/>
+            <line id="ep-ch-v" x1="0" y1="0" x2="0" y2="0"/>
+        </g>
+    </svg>
+
+    <!-- ── ROI Focus Mode overlays ──────────────────────────────────────── -->
+
+    <!-- Draw canvas: handles DRAWING state (crosshair + live rect) and stays
+         frozen (pointer-events:none) during SELECTING so the card is clickable -->
+    <canvas id="roi-draw-canvas"></canvas>
+
+    <!-- Stage 1: confirm card shown after the user finishes drawing the rect -->
+    <div id="roi-select-overlay">
+        <div class="roi-prompt-card">
+            <p class="roi-prompt-title">Do you want to take a sample from this area?</p>
+            <p class="roi-prompt-desc">
+                We will work for about <strong><span id="roi-est-time">a couple of seconds</span></strong> to extract the slide.
+            </p>
+            <div class="roi-prompt-actions">
+                <button id="roi-cancel-btn" class="roi-btn roi-btn-cancel">Cancel</button>
+                <button id="roi-confirm-btn" class="roi-btn roi-btn-confirm">Take sample!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Warp-speed loading canvas (covers viewer during LOADING state) -->
+    <canvas id="warp-canvas"></canvas>
+    <div id="warp-status"></div>
+
+    <!-- Stage 2: pre-loading progress (shown while zarr-tile-cache decodes tiles) -->
+    <div id="roi-loading-overlay">
+        <div class="roi-loading-card">
+            <p class="roi-loading-title">Preparing Z planes&hellip;</p>
+            <div class="roi-progress-track">
+                <div id="roi-progress-fill" class="roi-progress-fill"></div>
+            </div>
+            <p class="roi-progress-label">
+                <span id="roi-progress-pct">0%</span>
+                &nbsp;&mdash;&nbsp;
+                <span id="roi-progress-count">0 / 0 tiles</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- Stage 3: focus mode status bar (shown while pan/zoom is constrained) -->
+    <div id="roi-focus-bar">
+        <span class="roi-focus-label">Focus mode active</span>
+        <button id="roi-exit-btn" class="roi-exit-btn">Exit focus</button>
+    </div>
+
+    <!-- ── Measurement tool panel ──────────────────────────────────────────
+         The overlay canvas itself is created dynamically by zarr-measure-tool.js
+         (appended inside #viewer, same pattern as the focus renderer overlay). -->
+    <div id="measure-panel">
+        <div class="measure-panel-header">
+            <span class="measure-panel-title">Measure</span>
+            <button id="measure-clear-btn" class="measure-clear-btn" title="Clear all measurements">Clear</button>
+        </div>
+        <div id="measure-hint" class="measure-hint">Click two points to measure</div>
+        <div id="measure-list" class="measure-list"></div>
+    </div>
+
+    <!-- ── Specimen Explorer overlay ─────────────────────────────────────────
+         Layered on top of the unmodified zarr viewer above: a pulsing hotspot
+         glued to a µm-space sample location (repositioned every frame via
+         zarr-viewer.js's projectMicronsToScreen), and a specimen detail
+         takeover shown on click. Independent of ROI/focus mode. -->
+    <div id="specimen-hotspot-layer"></div>
+
+    <section id="specimen-detail" class="specimen-detail" hidden>
+        <button id="specimen-back-btn" class="back-btn" title="Back to sample (Esc)">&larr; Back to sample</button>
+
+        <div class="detail-stage" id="detail-stage">
+            <img id="detail-bg" class="detail-bg" src="" alt="" draggable="false">
+            <div class="detail-bg-scrim"></div>
+            <canvas id="detail-canvas"></canvas>
+
+            <div id="model-loading" class="model-loading" hidden>
+                <div class="model-loading-track"><div id="model-loading-fill" class="model-loading-fill"></div></div>
+                <p id="model-loading-label" class="model-loading-label">Loading model…</p>
+            </div>
+
+            <p class="drag-hint">Drag to rotate · scroll to zoom</p>
+        </div>
+
+        <aside class="detail-panel">
+            <div class="detail-panel-scroll">
+                <p class="specimen-eyebrow" id="specimen-eyebrow">&nbsp;</p>
+                <h2 id="specimen-name">&nbsp;</h2>
+                <p class="specimen-nickname" id="specimen-nickname">&nbsp;</p>
+
+                <div class="specimen-meta" id="specimen-meta"></div>
+
+                <div class="model-tabs" id="model-tabs"></div>
+
+                <div class="model-description" id="model-description"></div>
+            </div>
+        </aside>
+    </section>
+
+    <script>
+    // Register service worker before any data loading begins.
+    // The SW must be controlling the page so zarr fetch requests are intercepted.
+    (function() {
+        if (!('serviceWorker' in navigator)) return;
+
+        window._swReady = navigator.serviceWorker.register('sw.js').then(function(reg) {
+            // If already controlling, resolve immediately
+            if (navigator.serviceWorker.controller) {
+                return navigator.serviceWorker.ready;
+            }
+            // Wait for the SW to activate and claim this client
+            return new Promise(function(resolve) {
+                var sw = reg.installing || reg.waiting || reg.active;
+                if (!sw) {
+                    resolve(navigator.serviceWorker.ready);
+                    return;
+                }
+                if (sw.state === 'activated') {
+                    resolve(navigator.serviceWorker.ready);
+                    return;
+                }
+                sw.addEventListener('statechange', function() {
+                    if (sw.state === 'activated') {
+                        resolve(navigator.serviceWorker.ready);
+                    }
+                });
+            });
+        }).catch(function(err) {
+            console.warn('[evostitch] Service worker registration failed:', err);
+            return null;
+        });
+    })();
+    </script>
+    <script src="js/loading-indicator.js"></script>
+    <script src="js/zarr-viewport-math.js"></script>
+    <script src="js/zarr-prefetch.js"></script>
+    <script src="js/zarr-render-opt.js"></script>
+    <script src="js/zarr-tile-cache.js"></script>
+    <script src="js/zarr-roi-mode.js"></script>
+    <script src="js/zarr-focus-renderer.js"></script>
+    <script src="js/zarr-measure-tool.js"></script>
+    <!-- WASM JPEG decoder (Emscripten glue — defines JpegDecodeModule global) -->
+    <script src="wasm/jpeg-decode.js"></script>
+    <script src="js/jpeg-zarr-codec.js"></script>
+    <script type="module" src="js/zarr-viewer.js?v=3"></script>
+    <script type="module" src="js/specimen-explorer.js?v=3"></script>
+</body>
+</html>
