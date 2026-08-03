@@ -1,6 +1,62 @@
 [build]
   publish = "."
 
+# Netlify's deploy step drops any file whose name starts with a dot, but the
+# Zarr v2 format requires exactly ".zattrs" / ".zgroup" / ".zarray" as
+# filenames (hardcoded in the zarr reader, not something we can rename on the
+# read side). Each one is duplicated in the repo under a "_"-prefixed name
+# that *does* get deployed; these rewrites make the original dotted path
+# transparently serve that content instead of 404ing.
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/.zattrs"
+  to = "/sample-data/mosaic_3d_sample/_zattrs"
+  status = 200
+
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/.zgroup"
+  to = "/sample-data/mosaic_3d_sample/_zgroup"
+  status = 200
+
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/OME/.zattrs"
+  to = "/sample-data/mosaic_3d_sample/OME/_zattrs"
+  status = 200
+
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/OME/.zgroup"
+  to = "/sample-data/mosaic_3d_sample/OME/_zgroup"
+  status = 200
+
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/0/.zattrs"
+  to = "/sample-data/mosaic_3d_sample/0/_zattrs"
+  status = 200
+
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/0/.zgroup"
+  to = "/sample-data/mosaic_3d_sample/0/_zgroup"
+  status = 200
+
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/0/0/.zarray"
+  to = "/sample-data/mosaic_3d_sample/0/0/_zarray"
+  status = 200
+
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/0/1/.zarray"
+  to = "/sample-data/mosaic_3d_sample/0/1/_zarray"
+  status = 200
+
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/0/2/.zarray"
+  to = "/sample-data/mosaic_3d_sample/0/2/_zarray"
+  status = 200
+
+[[redirects]]
+  from = "/sample-data/mosaic_3d_sample/0/3/.zarray"
+  to = "/sample-data/mosaic_3d_sample/0/3/_zarray"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
