@@ -139,10 +139,10 @@ const SPECIMENS = [
                 html: `
                     <span class="evidence-tag observado">Observed</span><span class="evidence-tag analogia">Analogy</span>
                     <h3>Reconstructing the living organism</h3>
-                    <p><em>Eoastrion</em> is one of the most enigmatic fossils in the Gunflint: septate filaments radiating, roughly equal in length, from an irregular central body — like a small firework caught in the mud 1.9 billion years ago.</p>
-                    <p>This specimen has a central body of <strong>4.18 µm</strong> and six filaments, the longest just 6.93 µm. That proportion rules out the type species <em>E. simplex</em> and places it in <em>E. bifurcatum</em> instead.</p>
-                    <p>Its biological affinity remains unresolved. Barghoorn &amp; Tyler (1965), who first described it, called it explicitly "an organism of uncertain affinity." The comparison most cited today links it to <em>Metallogenium</em>, a living manganese- and iron-oxidizing bacterium that forms similar radiating micro-colonies — a resemblance in form, not a demonstrated relationship.</p>
-                    <p>The model's ochre color is a visual hypothesis tied to that comparison, not a fact recovered from the fossil.</p>
+                    <p><em>Eoastrion</em> is one of the most enigmatic fossils in the Gunflint: septate filaments radiating from an irregular central body — like a small firework caught in the mud 1.9 billion years ago. This specimen has a central body of <strong>4.18 µm</strong> and six filaments — 6.93, 4.35, and four at 2.58 µm — all measured directly on the z-stack.</p>
+                    <p>Every filament here is short relative to the body: the type species <em>E. simplex</em> requires filaments 3–5&times; the body's size, and the longest one here reaches barely 1.7&times;. That places this specimen in <em>E. bifurcatum</em> instead, whose diagnosis doesn't constrain that ratio. Some recent work treats the two names as synonyms, in which case the more honest label may end up being simply <em>Eoastrion</em> sp. — an open question, not a settled one.</p>
+                    <p>Whether this was even a living organism gets asked at three nested levels. Most researchers treat it as biological — a likely microcolony of manganese- and iron-oxidizing microbes, comparable to the living genus <em>Metallogenium</em> — but a minority view questions biogenicity altogether. And <em>Metallogenium</em> itself is disputed even today: whether it's truly a microbe or an inorganic mineral precipitate that just resembles one is still unresolved.</p>
+                    <p>The ochre color follows from the <em>Metallogenium</em> comparison, not from anything preserved in the fossil, and is deliberately a different hue from <em>Gunflintia</em> and <em>Huroniospora</em>'s blue-green — this isn't part of their photosynthesis story. This organism likely didn't even share their neighborhood: it belongs to a different, probably planktonic environment, not the stromatolite mats the other two called home.</p>
                 `,
             },
             cutaway: {
@@ -151,20 +151,20 @@ const SPECIMENS = [
                 html: `
                     <h3>Interior — not yet reconstructed</h3>
                     <div class="pending-note">
-                        <p><em>Eoastrion</em> is the least evidenced taxon in the entire project: only the original 1965 description exists, and little else. No nanoscale study has yet documented what was inside its filaments or its central body.</p>
+                        <p><em>Eoastrion</em> remains the least evidenced taxon in the project: only the original 1965 description and a handful of later mentions exist, with no nanoscale study of what its filaments or central body actually contained.</p>
                         <p>Modeling an interior needs real evidence to stand on — presenting a hypothesis as an observation would be the easy way out, not the right one.</p>
                     </div>
                 `,
             },
             fossil: {
                 label: 'Fossil',
-                file: null,
+                file: 'models/eoastrion_fossil_001.glb',
                 html: `
-                    <h3>Fossil — not yet reconstructed</h3>
-                    <div class="pending-note">
-                        <p>A fossil model needs the same z-stack measurement work already done for <em>Gunflintia</em> and <em>Huroniospora</em>. For <em>Eoastrion</em>, that reconstruction is still pending.</p>
-                        <p>In the meantime, the Living model is deliberately minimal: just the observed shape and measurements, with no invented interior, texture, or metabolism.</p>
-                    </div>
+                    <span class="evidence-tag observado">Observed</span><span class="evidence-tag analogia">Analogy</span>
+                    <h3>The fossil as preserved</h3>
+                    <p>This fossil tells a different kind of story than <em>Gunflintia</em>'s or <em>Huroniospora</em>'s. Both of those are stories of loss — organic matter that decayed away, leaving a diminished trace behind. <em>Eoastrion</em> has no sheath to be eaten and no cyst wall to resist decay, so that story doesn't apply here at all.</p>
+                    <p>If the <em>Metallogenium</em> comparison on the Living tab is right, this organism deposited iron and manganese oxides <strong>while it was alive</strong> — meaning it may have started turning into a fossil well before it died, rather than in spite of its own chemistry. That leads to a real, testable prediction: if there's a genuine oxide crust, the fossil's filaments should read <em>thicker</em> than the living reconstruction — the opposite of what happens to <em>Gunflintia</em>'s sheath as it's consumed. That's still an open question; the granular surface on this model represents a hypothesis about mineral crust, not a confirmed observation.</p>
+                    <p>What's directly observed here: the central body's opacity — Barghoorn &amp; Tyler describe it as "usually opaque" — its flattening, and the shape and count of all six filaments, each measured on the real z-stack. There's also a useful asymmetry worth knowing about these two models: unlike the Living tab, this one doesn't take a position on whether <em>Eoastrion</em> was a living organism at all — it's simply what's preserved in the rock, whichever way that debate eventually resolves.</p>
                 `,
             },
         },
