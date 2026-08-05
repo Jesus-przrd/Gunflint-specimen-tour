@@ -520,7 +520,18 @@
 
                 <div class="specimen-meta" id="specimen-meta"></div>
 
+                <p class="color-warning">Color is never recovered from the fossil record — the palette throughout these models is interpretive.</p>
+
                 <div class="model-tabs" id="model-tabs"></div>
+
+                <div class="evidence-toggle-row" id="evidence-toggle-row" hidden>
+                    <label class="evidence-toggle">
+                        <input type="checkbox" id="observed-only-toggle">
+                        <span class="evidence-toggle-track"><span class="evidence-toggle-thumb"></span></span>
+                        <span class="evidence-toggle-label">Show only observed</span>
+                    </label>
+                    <p class="evidence-summary" id="evidence-summary"></p>
+                </div>
 
                 <div class="model-description" id="model-description"></div>
             </div>
@@ -572,7 +583,7 @@
     <!-- WASM JPEG decoder (Emscripten glue — defines JpegDecodeModule global) -->
     <script src="wasm/jpeg-decode.js"></script>
     <script src="js/jpeg-zarr-codec.js"></script>
-    <script type="module" src="js/zarr-viewer.js?v=5"></script>
-    <script type="module" src="js/specimen-explorer.js?v=5"></script>
+    <script type="module" src="js/zarr-viewer.js?v=6"></script>
+    <script type="module" src="js/specimen-explorer.js?v=6"></script>
 </body>
 </html>

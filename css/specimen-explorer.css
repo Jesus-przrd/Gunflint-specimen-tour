@@ -364,15 +364,101 @@
     margin-bottom: 8px;
 }
 
-.evidence-tag.observado { background: rgba(80, 180, 120, 0.2); color: #7fd9a0; border: 1px solid rgba(80,180,120,0.4); }
-.evidence-tag.inferido { background: rgba(210, 170, 60, 0.2); color: #e8c877; border: 1px solid rgba(210,170,60,0.4); }
-.evidence-tag.analogia { background: rgba(180, 100, 200, 0.2); color: #d9a8ea; border: 1px solid rgba(180,100,200,0.4); }
+/* Colors match data/evidence-tiers.json's suggested per-tier palette, so the
+   text tags and the interactive "show only observed" toggle read as the
+   same system. */
+.evidence-tag.observado { background: rgba(46, 139, 111, 0.22); color: #6fcbae; border: 1px solid rgba(46,139,111,0.45); }
+.evidence-tag.inferido { background: rgba(192, 138, 46, 0.22); color: #e8b563; border: 1px solid rgba(192,138,46,0.45); }
+.evidence-tag.analogia { background: rgba(156, 90, 90, 0.22); color: #d69999; border: 1px solid rgba(156,90,90,0.45); }
+.evidence-tag.contexto { background: rgba(122, 122, 122, 0.22); color: #b8b8b8; border: 1px solid rgba(122,122,122,0.45); }
 
 .model-description .pending-note {
     background: rgba(255,255,255,0.04);
     border: 1px dashed rgba(255,255,255,0.18);
     border-radius: 8px;
     padding: 14px 16px;
+}
+
+/* ── Evidence-tier toggle: "show only observed" ──────────────────────────── */
+
+.color-warning {
+    margin: 0 0 18px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.evidence-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+}
+
+.evidence-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.evidence-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.evidence-toggle-track {
+    position: relative;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 18px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.18);
+    transition: background 0.15s ease;
+}
+
+.evidence-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ddd;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.evidence-toggle input:checked + .evidence-toggle-track {
+    background: rgba(46, 139, 111, 0.65);
+}
+
+.evidence-toggle input:checked + .evidence-toggle-track .evidence-toggle-thumb {
+    transform: translateX(16px);
+    background: #6fcbae;
+}
+
+.evidence-toggle-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-primary);
+}
+
+.evidence-summary {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-align: right;
+    white-space: nowrap;
 }
 
 /* ── Responsive ────────────────────────────────────────────────────────── */

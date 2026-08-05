@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "generated": "2026-07-30",
+  "note": "Niveles de evidencia por nodo del glTF, para el boton 'mostrar solo lo observado' del visor. Los nombres de 'node' estan tomados de los .glb reales, no de los specs.",
+
+  "tiers": {
+    "observado": {
+      "label": "Observado",
+      "short": "Visto o medido directamente en material del Gunflint, con cita y pagina.",
+      "visibleInObservedOnly": true,
+      "color": "#2E8B6F"
+    },
+    "inferido": {
+      "label": "Inferido",
+      "short": "Derivado de una observacion mediante un razonamiento explicito.",
+      "visibleInObservedOnly": false,
+      "color": "#C08A2E"
+    },
+    "analogia": {
+      "label": "Analogia",
+      "short": "Tomado de organismos actuales porque el fosil no lo conserva.",
+      "visibleInObservedOnly": false,
+      "color": "#9C5A5A"
+    },
+    "contexto": {
+      "label": "Contexto",
+      "short": "No afirma nada por si mismo; sostiene visualmente a las demas piezas. Se recomienda mostrarlo fantasma en vez de ocultarlo.",
+      "visibleInObservedOnly": "ghost",
+      "color": "#7A7A7A"
+    }
+  },
+
+  "models": [
+    {
+      "file": "gunflintia_001.glb",
+      "taxon": "Gunflintia minuta",
+      "specimen": "SCH-55-22B-004",
+      "state": "vivo",
+      "nodes": [
+        {
+          "node": "gunflintia_sheath",
+          "tier": "observado",
+          "source": "Lepot et al. 2017 — pared organica de vaina <150 nm",
+          "caption": "La vaina existe y su espesor esta medido en secciones FIB.",
+          "note": null
+        },
+        {
+          "node": "gunflintia_trichome",
+          "tier": "inferido",
+          "source": "Lepot et al. 2017 — Tipo 2 con septos organicos transversales",
+          "caption": "Que este filamento tuviera celulas se deduce de su anchura, no se ve.",
+          "note": "La asignacion a Tipo 2 se hace SOLO por anchura (1.96 um). Lepot distingue los tipos por FIB y TEM; opticamente son indistinguibles."
+        }
+      ]
+    },
+
+    {
+      "file": "gunflintia_cut_001.glb",
+      "taxon": "Gunflintia minuta",
+      "specimen": "SCH-55-22B-004",
+      "state": "corte",
+      "nodes": [
+        {
+          "node": "gunflintia_cut_sheath",
+          "tier": "observado",
+          "source": "Lepot et al. 2017 — espesor <150 nm",
+          "caption": "Vaina de mucilago. Su espesor esta medido.",
+          "note": null
+        },
+        {
+          "node": "gunflintia_cut_fe_granules",
+          "tier": "observado",
+          "source": "Lepot et al. 2017 — greenalita y siderita intracelulares en Tipo 2",
+          "caption": "Granos de hierro dentro de la celula. Es lo unico del interior que esta realmente observado.",
+          "note": "Su posicion tambien esta observada: dispersos hacia el centro, no en la pared."
+        },
+        {
+          "node": "gunflintia_cut_cell_wall",
+          "tier": "analogia",
+          "source": "cianobacterias actuales",
+          "caption": "Grosor tomado de cianobacterias vivas. No se conserva.",
+          "note": null
+        },
+        {
+          "node": "gunflintia_cut_membrane",
+          "tier": "inferido",
+          "source": "Sasaki et al. 2024 — fosforo en los contornos, leido como fosfolipidos",
+          "caption": "Se infiere de un rastro de fosforo en el contorno del fosil.",
+          "note": "Cita en estado ○: el PDF no esta en el repo. Si no se confirma, baja a analogia."
+        },
+        {
+          "node": "gunflintia_cut_thylakoids",
+          "tier": "analogia",
+          "source": "cianobacterias cocoides actuales",
+          "caption": "Membranas de fotosintesis. Nada de esto se conserva en el fosil.",
+          "note": "El espaciado esta ademas exagerado 2.7x para que se lea."
+        },
+        {
+          "node": "gunflintia_cut_nucleoid",
+          "tier": "analogia",
+          "source": "procariotas actuales",
+          "caption": "Region difusa de ADN. Sin membrana: no es un nucleo.",
+          "note": null
+        },
+        {
+          "node": "gunflintia_cut_carboxysomes",
+          "tier": "analogia",
+          "source": "cianobacterias actuales",
+          "caption": "Compartimentos donde se fija el carbono. Reconstruidos por analogia.",
+          "note": null
+        },
+        {
+          "node": "gunflintia_cut_cytoplasm",
+          "tier": "contexto",
+          "source": null,
+          "caption": "El medio interno. Se muestra para sostener a las demas piezas.",
+          "note": null
+        }
+      ]
+    },
+
+    {
+      "file": "gunflintia_fossil_001.glb",
+      "taxon": "Gunflintia minuta",
+      "specimen": "SCH-55-22B-004",
+      "state": "fosil",
+      "nodes": [
+        {
+          "node": "gunflintia_fossil_kerogen",
+          "tier": "observado",
+          "source": "Maldanis et al. 2020; Wacey et al. 2013 — pared discontinua, consumo heterotrofo",
+          "caption": "La materia organica que de verdad queda del filamento.",
+          "note": "Las interrupciones tambien estan observadas: los heterotrofos consumian preferentemente la vaina de Gunflintia."
+        },
+        {
+          "node": "gunflintia_fossil_septa",
+          "tier": "observado",
+          "source": "Barghoorn & Tyler 1965 p. 9; Lepot et al. 2017",
+          "caption": "Las paredes transversales. Sobre este caracter se fundo el genero.",
+          "note": "Observado en el taxon; que ESTE especimen los tenga depende de la asignacion a Tipo 2, que es inferida."
+        },
+        {
+          "node": "gunflintia_fossil_quartz",
+          "tier": "observado",
+          "source": "Lepot et al. 2017 — cristales mas gruesos que la matriz, no correlacionados con ella",
+          "caption": "Silice que crecio dentro de cada celula y heredo su forma.",
+          "note": null
+        },
+        {
+          "node": "gunflintia_fossil_chert",
+          "tier": "observado",
+          "source": "la roca misma",
+          "caption": "La matriz de silice. Translucida: por eso se pueden ver los fosiles.",
+          "note": null
+        }
+      ]
+    },
+
+    {
+      "file": "huroniospora_001.glb",
+      "taxon": "Huroniospora sp.",
+      "specimen": "SCH-55-22B-002",
+      "state": "vivo",
+      "nodes": [
+        {
+          "node": "huroniospora_wall",
+          "tier": "observado",
+          "source": "Lepot et al. 2017 p. 2 — poblacion de pared gruesa, 110-600 nm, 7-12 um",
+          "caption": "La pared celular. Su existencia y su clase de grosor estan medidas.",
+          "note": "El valor concreto de 0.15 um es decision de proyecto: opticamente no se puede distinguir 0.11 de 0.05."
+        },
+        {
+          "node": "huroniospora_cytoplasm",
+          "tier": "contexto",
+          "source": null,
+          "caption": "El contenido celular. En el modelo completo no afirma nada sobre su estructura.",
+          "note": null
+        }
+      ]
+    },
+
+    {
+      "file": "huroniospora_cut_001.glb",
+      "taxon": "Huroniospora sp.",
+      "specimen": "SCH-55-22B-002",
+      "state": "corte",
+      "nodes": [
+        {
+          "node": "huroniospora_cut_fe_granules",
+          "tier": "observado",
+          "source": "Lepot et al. 2017 pp. 3, 6, 8 — 10^8-10^9 atomos de Fe por um3",
+          "caption": "Granos de hierro. Entre 2 y 4 ordenes de magnitud por encima de una bacteria normal.",
+          "note": "ES LA UNICA PIEZA OBSERVADA DE TODO EL INTERIOR. Con el boton activado, el corte se queda en esto."
+        },
+        {
+          "node": "huroniospora_cut_wall",
+          "tier": "observado",
+          "source": "Lepot et al. 2017 p. 2; Barghoorn & Tyler 1965 p. 7",
+          "caption": "La pared del quiste. Todas las fuentes la describen.",
+          "note": "Grosor 0.15 um: decision de proyecto."
+        },
+        {
+          "node": "huroniospora_cut_membrane",
+          "tier": "analogia",
+          "source": "procariotas actuales",
+          "caption": "Membrana celular. Reconstruida por analogia.",
+          "note": "Degradada desde 'inferido' a proposito: el fosforo de contorno de Sasaki se observo en microfosiles FILAMENTOSOS, no en cocoides."
+        },
+        {
+          "node": "huroniospora_cut_thylakoids",
+          "tier": "analogia",
+          "source": "cianobacterias cocoides actuales",
+          "caption": "Membranas de fotosintesis, en capas concentricas.",
+          "note": "Presuponen ademas la lectura vegetativa frente a la de quiste en reposo, que es una decision de proyecto sobre un debate abierto."
+        },
+        {
+          "node": "huroniospora_cut_nucleoid",
+          "tier": "analogia",
+          "source": "procariotas actuales",
+          "caption": "Region difusa de ADN. Si se le puede trazar el contorno, esta mal dibujada.",
+          "note": null
+        },
+        {
+          "node": "huroniospora_cut_carboxysomes",
+          "tier": "analogia",
+          "source": "cianobacterias actuales",
+          "caption": "Compartimentos de fijacion de carbono.",
+          "note": null
+        },
+        {
+          "node": "huroniospora_cut_cytoplasm",
+          "tier": "contexto",
+          "source": null,
+          "caption": "El medio interno.",
+          "note": null
+        }
+      ]
+    },
+
+    {
+      "file": "eoastrion_fossil_001.glb",
+      "taxon": "Eoastrion cf. bifurcatum",
+      "specimen": "SCH-55-22B-008",
+      "state": "fosil",
+      "nodes": [
+        {
+          "node": "eoastrion_fossil_kerogen",
+          "tier": "observado",
+          "source": "medido en el visor; Barghoorn & Tyler 1965 p. 16 — 'cuerpo central usualmente opaco'",
+          "caption": "La estructura radiada tal como se conserva en la roca: opaca y aplastada.",
+          "note": "El relieve granular de la superficie es ANALOGIA, no observacion: representa una posible costra de oxidos de Fe y Mn tomada del analogo moderno Metallogenium. Pendiente de confirmar con el Dr. Williford. Ver eoastrion-fossil-spec.md §3.",
+          "caveat": "A diferencia del modelo vivo, este modelo NO afirma que Eoastrion fuera un organismo. Representa una estructura conservada en la roca, que es lo observado con independencia de la interpretacion."
+        },
+        {
+          "node": "eoastrion_fossil_chert",
+          "tier": "observado",
+          "source": "la roca misma",
+          "caption": "La matriz de silice. Translucida: por eso se pueden ver los fosiles.",
+          "note": null
+        }
+      ]
+    },
+
+    {
+      "file": "huroniospora_fossil_001.glb",
+      "taxon": "Huroniospora sp.",
+      "specimen": "SCH-55-22B-002",
+      "state": "fosil",
+      "nodes": [
+        {
+          "node": "huroniospora_fossil_kerogen",
+          "tier": "observado",
+          "source": "Wacey et al. 2013 p. 4 — quistes resistentes al consumo heterotrofo",
+          "caption": "La pared organica conservada, con su escultura reticulada.",
+          "note": "La escultura esta observada como rasgo pero es DIAGENETICA: Lepot p. 2 muestra que sigue a los cristales de cuarzo del entorno."
+        },
+        {
+          "node": "huroniospora_fossil_quartz",
+          "tier": "observado",
+          "source": "Lepot et al. 2017 p. 7 — cuarzo mas grueso que la matriz circundante",
+          "caption": "Silice que relleno el interior del quiste usandolo de molde.",
+          "note": null
+        },
+        {
+          "node": "huroniospora_fossil_chert",
+          "tier": "observado",
+          "source": "la roca misma",
+          "caption": "La matriz de silice.",
+          "note": null
+        }
+      ]
+    },
+
+    {
+      "file": "eoastrion_001.glb",
+      "taxon": "Eoastrion cf. bifurcatum",
+      "specimen": "SCH-55-22B-008",
+      "state": "vivo",
+      "nodes": [
+        {
+          "node": "eoastrion",
+          "tier": "observado",
+          "source": "medido en el visor; trayectorias trazadas sobre el z-stack; Barghoorn & Tyler 1965 p. 15",
+          "caption": "Cuerpo central de 4.18 um con seis filamentos de 2.58 a 6.93 um. Todo medido sobre la muestra.",
+          "note": "Un solo nodo: el modelo es una malla continua, porque en el organismo no hay frontera entre cuerpo y filamento. El DIAMETRO de filamento de 1.5 um NO esta medido — viene de la diagnosis del genero. Los septos siguen pendientes de confirmar con el Dr. Williford.",
+          "caveat": "La FORMA esta observada; que fuera un ORGANISMO es interpretacion. La lectura mayoritaria es una minicolonia oxidante de Fe y Mn tipo Metallogenium (Lepot 2017 p. 2), pero existe una postura minoritaria que cuestiona su biogenicidad (Krumbein 2010), y el propio Metallogenium tiene disputado si es un microbio o un precipitado inorganico de manganeso. Ver eoastrion-scientific-basis.md §4."
+        }
+      ]
+    }
+  ],
+
+  "captionsGlobal": {
+    "observedOnlyOn": "Solo se muestra lo que esta observado en el fosil.",
+    "observedOnlyOff": "Reconstruccion completa: incluye lo inferido y lo tomado de organismos actuales.",
+    "colorWarning": "El color no se recupera del registro fosil. Toda la paleta de estos modelos es interpretativa."
+  }
+}

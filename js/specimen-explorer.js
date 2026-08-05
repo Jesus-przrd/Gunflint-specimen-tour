@@ -8,6 +8,19 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// ── Evidence tiers ("show only observed") ───────────────────────────────
+// data/evidence-tiers.json tags each named mesh node, across every model
+// file, as observado/inferido/analogia/contexto — see that file's "note"
+// for where each classification comes from. Fetched once; if it's missing
+// or a model's nodes aren't in it, the toggle row just stays hidden rather
+// than erroring.
+let evidenceTiers = null;
+let observedOnlyMode = false;
+const evidenceTiersReady = fetch('data/evidence-tiers.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => { evidenceTiers = data; })
+    .catch((err) => { console.warn('[specimen-explorer] evidence-tiers.json unavailable:', err); });
+
 // ── Specimen data ────────────────────────────────────────────────────────
 // To add a specimen: give its µm position in the sample (read off the
 // viewer's coordinate readout) and fill in the three model slots. A model
@@ -190,6 +203,9 @@ const el = {
     meta: document.getElementById('specimen-meta'),
     tabs: document.getElementById('model-tabs'),
     description: document.getElementById('model-description'),
+    evidenceRow: document.getElementById('evidence-toggle-row'),
+    evidenceToggle: document.getElementById('observed-only-toggle'),
+    evidenceSummary: document.getElementById('evidence-summary'),
 };
 
 // ── Hotspots, repositioned every frame against the live viewer ─────────────
@@ -240,6 +256,7 @@ const viewer = {
     camera: null,
     modelInner: null,   // rotates + scales under user input
     currentObject: null, // loaded gltf.scene, swapped on tab change
+    currentTierNodes: [], // [{mesh, tier, baseOpacity?, baseTransparent?}] for the loaded model
     loader: null,
     userScale: 1,
     dragging: false,
@@ -367,9 +384,74 @@ function clearCurrentObject() {
         });
         viewer.currentObject = null;
     }
+    viewer.currentTierNodes = [];
 }
 
-function applyLoadedGltf(gltf) {
+// Tags each mesh node in `object` with its evidence tier (by name, against
+// data/evidence-tiers.json) and shows/hides the "show only observed" row
+// accordingly. Nodes with no tier entry (e.g. a stray Blender helper empty)
+// are left completely alone — always visible, never toggled.
+function applyEvidenceTiers(object, fileName) {
+    viewer.currentTierNodes = [];
+    const modelData = evidenceTiers?.models?.find((m) => m.file === fileName);
+
+    if (!modelData) {
+        el.evidenceRow.hidden = true;
+        return;
+    }
+
+    const nodeMap = new Map(modelData.nodes.map((n) => [n.node, n]));
+    object.traverse((child) => {
+        const info = nodeMap.get(child.name);
+        if (!info) return;
+        const tierMeta = evidenceTiers.tiers[info.tier];
+        const entry = { mesh: child, tier: info.tier, visibility: tierMeta.visibleInObservedOnly };
+        if (entry.visibility === 'ghost' && child.material) {
+            // Clone so opacity changes can't bleed into a material shared
+            // with another (non-ghosted) node.
+            child.material = child.material.clone();
+            entry.baseOpacity = child.material.opacity;
+            entry.baseTransparent = child.material.transparent;
+        }
+        viewer.currentTierNodes.push(entry);
+    });
+
+    if (viewer.currentTierNodes.length === 0) {
+        el.evidenceRow.hidden = true;
+        return;
+    }
+
+    el.evidenceRow.hidden = false;
+    const observedCount = viewer.currentTierNodes.filter((e) => e.tier === 'observado').length;
+    el.evidenceSummary.textContent = `${observedCount} of ${viewer.currentTierNodes.length} pieces observed`;
+    applyObservedOnlyVisibility();
+}
+
+// Applies the current observedOnlyMode to whatever's in viewer.currentTierNodes.
+// Called both when a model finishes loading and when the toggle changes.
+function applyObservedOnlyVisibility() {
+    for (const entry of viewer.currentTierNodes) {
+        if (!observedOnlyMode) {
+            entry.mesh.visible = true;
+            if (entry.baseOpacity !== undefined) {
+                entry.mesh.material.opacity = entry.baseOpacity;
+                entry.mesh.material.transparent = entry.baseTransparent;
+            }
+            continue;
+        }
+        if (entry.visibility === true) {
+            entry.mesh.visible = true;
+        } else if (entry.visibility === false) {
+            entry.mesh.visible = false;
+        } else if (entry.visibility === 'ghost') {
+            entry.mesh.visible = true;
+            entry.mesh.material.transparent = true;
+            entry.mesh.material.opacity = 0.15;
+        }
+    }
+}
+
+function applyLoadedGltf(gltf, fileName) {
     clearCurrentObject();
 
     const object = gltf.scene;
@@ -398,6 +480,7 @@ function applyLoadedGltf(gltf) {
     viewer.modelInner.add(object);
     viewer.currentObject = object;
     applyUserScale();
+    applyEvidenceTiers(object, fileName);
 }
 
 // Fetches the .glb as a plain ArrayBuffer and hands it to GLTFLoader.parse()
@@ -441,9 +524,10 @@ function loadModel(url) {
                     viewer.loader.parse(buffer, url, res, rej);
                 });
             })
+            .then((gltf) => evidenceTiersReady.then(() => gltf))
             .then((gltf) => {
                 el.loadingFill.style.width = '100%';
-                applyLoadedGltf(gltf);
+                applyLoadedGltf(gltf, url.split('/').pop());
                 el.loading.hidden = true;
                 resolve();
             })
@@ -521,6 +605,7 @@ async function selectModel(specimen, key) {
         clearCurrentObject();
         el.canvas.style.visibility = 'hidden';
         el.loading.hidden = true;
+        el.evidenceRow.hidden = true;
     }
 }
 
@@ -553,6 +638,10 @@ function closeSpecimen() {
 el.backBtn.addEventListener('click', closeSpecimen);
 window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !el.detail.hidden) closeSpecimen();
+});
+el.evidenceToggle.addEventListener('change', (e) => {
+    observedOnlyMode = e.target.checked;
+    applyObservedOnlyVisibility();
 });
 
 // ── Init ─────────────────────────────────────────────────────────────────
