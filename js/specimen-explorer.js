@@ -34,7 +34,7 @@ const SPECIMENS = [
         eyebrow: 'Specimen SCH-55-22B-004 · Schreiber, Ontario',
         name: 'Gunflintia minuta',
         nickname: '"The Multitude" — the most abundant fossil in the Gunflint',
-        siteImage: 'img/gunflint-sample-bg.jpg',
+        siteImage: 'img/specimens/gunflintia-site.jpg',
         meta: [
             { label: 'Length', value: '109.5 µm' },
             { label: 'Sheath Ø', value: '2.0 µm' },
@@ -86,7 +86,7 @@ const SPECIMENS = [
         eyebrow: 'Specimen SCH-55-22B-002 · Schreiber, Ontario',
         name: 'Huroniospora sp.',
         nickname: '"The Carved Beads" — round-to-oval bodies with a delicate reticulate wall',
-        siteImage: 'img/gunflint-sample-bg.jpg',
+        siteImage: 'img/specimens/huroniospora-site.jpg',
         meta: [
             { label: 'Diameter', value: '11.0 µm' },
             { label: 'Axial ratio', value: '1.15' },
